@@ -1,0 +1,8 @@
+node_modules
+dist
+*.local
+.DS_Store
+# чужие переписки в репозиторий не попадают
+result.json
+*.result.json
+.serena/
