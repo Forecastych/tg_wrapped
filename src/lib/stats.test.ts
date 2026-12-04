@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { extractChats, flattenText, listChats, parseWallClock, prepareChat, ExportError } from './parse';
-import { computeStats, defaultPeriod, plural } from './stats';
+import { computeStats, defaultPeriod } from './stats';
+import { createFormat } from './format';
 import { isLaughToken, tokenize, isMeaningful } from './words';
 import type { RawChat, RawMessage } from './types';
 
@@ -63,19 +64,27 @@ describe('words', () => {
     expect(tokenize('Ещё https://t.me/x раз ЁЖ')).toEqual(['еще', 'раз', 'еж']);
   });
   it('узнаёт смех', () => {
-    for (const t of ['ахах', 'хахаха', 'ахахахах', 'ору', 'хехе']) expect(isLaughToken(t)).toBe(true);
+    for (const t of ['ахах', 'хахаха', 'ахахахах', 'ору', 'хехе', 'haha', 'hahaha', 'lol']) expect(isLaughToken(t)).toBe(true);
     for (const t of ['хах', 'ахти', 'хорошо', 'аха']) expect(isLaughToken(t)).toBe(false);
   });
   it('выкидывает служебные слова', () => {
     expect(isMeaningful('короче')).toBe(false);
+    expect(isMeaningful('because')).toBe(false);
+    expect(isMeaningful('sunset')).toBe(true);
     expect(isMeaningful('шаурма')).toBe(true);
     expect(isMeaningful('2024')).toBe(false);
   });
-  it('склоняет числительные', () => {
-    expect(plural(1, 'день', 'дня', 'дней')).toBe('день');
-    expect(plural(3, 'день', 'дня', 'дней')).toBe('дня');
-    expect(plural(11, 'день', 'дня', 'дней')).toBe('дней');
-    expect(plural(21, 'день', 'дня', 'дней')).toBe('день');
+  it('formats counts using the selected language', () => {
+    const ru = createFormat('ru');
+    expect(ru.count(1, 'day')).toBe('1 день');
+    expect(ru.count(3, 'day')).toBe('3 дня');
+    expect(ru.count(11, 'day')).toBe('11 дней');
+    expect(ru.count(21, 'day')).toBe('21 день');
+
+    const en = createFormat('en');
+    expect(en.count(1, 'day')).toBe('1 day');
+    expect(en.count(21, 'day')).toBe('21 days');
+    expect(en.count(1234, 'message')).toBe('1,234 messages');
   });
 });
 

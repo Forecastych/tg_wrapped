@@ -1,17 +1,30 @@
 <script lang="ts">
-  import { tick } from 'svelte';
+  import { tick, type Snippet } from 'svelte';
+  import { chatName, textFor, type Locale } from '../lib/i18n';
   import { toPng } from 'html-to-image';
   import Slide from './Slide.svelte';
   import { buildSlides } from '../lib/slides';
   import type { Period, Stats } from '../lib/types';
 
   let {
+    locale,
+    languageSwitch,
     stats,
     onPeriod,
     onBack,
     backLabel,
     periodBusy = false,
-  }: { stats: Stats; onPeriod: (p: Period) => void; onBack: () => void; backLabel: string; periodBusy?: boolean } = $props();
+  }: {
+    locale: Locale;
+    languageSwitch: Snippet;
+    stats: Stats;
+    onPeriod: (p: Period) => void;
+    onBack: () => void;
+    backLabel: string;
+    periodBusy?: boolean;
+  } = $props();
+
+  const t = $derived(textFor(locale));
 
   const slides = $derived(buildSlides(stats));
   let i = $state(0);
@@ -30,7 +43,8 @@
   }
 
   function onKey(e: KeyboardEvent) {
-    if ((e.target as HTMLElement)?.closest?.('select, input')) return;
+    const target = e.target as HTMLElement;
+    if (target.closest?.('select, input') || (e.key === ' ' && target.closest?.('button, a'))) return;
     if (e.key === 'ArrowRight' || e.key === ' ') {
       e.preventDefault();
       go(1);
@@ -85,7 +99,7 @@
     saving = true;
     try {
       const blob = await render();
-      const name = `itogi-${slug(stats.chatName)}-${stats.period}-${i + 1}.png`;
+      const name = `${t('itogi', 'wrapped')}-${slug(chatName(locale, stats.chatName, stats.chatType))}-${stats.period}-${i + 1}.png`;
       const file = new File([blob], name, { type: 'image/png' });
       if (canShare && matchMedia('(pointer: coarse)').matches && navigator.canShare({ files: [file] })) {
         await navigator.share({ files: [file] }).catch(() => {});
@@ -97,10 +111,10 @@
         a.click();
         a.remove();
         setTimeout(() => URL.revokeObjectURL(a.href), 4000);
-        flash('Картинка сохранена');
+        flash(t('Картинка сохранена', 'Image saved'));
       }
     } catch {
-      flash('Не получилось сохранить картинку');
+      flash(t('Не получилось сохранить картинку', 'Could not save the image'));
     } finally {
       saving = false;
     }
@@ -118,12 +132,13 @@
   <div class="top">
     <button class="ghost" onclick={onBack}>← {backLabel}</button>
     <label class="period">
-      <span class="sr">Период</span>
+      <span class="sr">{t('Период', 'Period')}</span>
       <select value={String(stats.period)} onchange={changePeriod} disabled={periodBusy}>
         {#each [...stats.years].reverse() as y}<option value={String(y)}>{y}</option>{/each}
-        {#if stats.years.length > 1}<option value="all">Всё время</option>{/if}
+        {#if stats.years.length > 1}<option value="all">{t('Всё время', 'All time')}</option>{/if}
       </select>
     </label>
+    {@render languageSwitch()}
   </div>
 
   <div class="stage" bind:clientWidth={stageW} bind:clientHeight={stageH}>
@@ -135,7 +150,7 @@
         <!-- svelte-ignore a11y_no_static_element_interactions -->
         <div class="tapzone" class:still bind:this={cardEl} onpointerdown={pointerDown} onpointerup={pointerUp}>
           {#key i}
-            <Slide s={stats} def={slides[i]} />
+            <Slide s={stats} def={slides[i]} {locale} />
           {/key}
         </div>
       </div>
@@ -143,11 +158,11 @@
   </div>
 
   <div class="bottom">
-    <button class="nav" onclick={() => go(-1)} disabled={i === 0} aria-label="Назад">‹</button>
-    <button class="save" onclick={save} disabled={saving}>{saving ? 'Рисуем…' : 'Сохранить картинку'}</button>
-    <button class="nav" onclick={() => go(1)} disabled={i === slides.length - 1} aria-label="Дальше">›</button>
+    <button class="nav" onclick={() => go(-1)} disabled={i === 0} aria-label={t('Назад', 'Previous')}>‹</button>
+    <button class="save" onclick={save} disabled={saving}>{saving ? t('Рисуем…', 'Rendering…') : t('Сохранить картинку', 'Save image')}</button>
+    <button class="nav" onclick={() => go(1)} disabled={i === slides.length - 1} aria-label={t('Дальше', 'Next')}>›</button>
   </div>
-  <p class="count" aria-live="polite">{i + 1} из {slides.length}</p>
+  <p class="count" aria-live="polite">{t(`${i + 1} из ${slides.length}`, `${i + 1} of ${slides.length}`)}</p>
 
   {#if toast}<div class="toast" role="status">{toast}</div>{/if}
 </div>
@@ -165,7 +180,7 @@
     display: flex;
     justify-content: space-between;
     align-items: center;
-    gap: 12px;
+    gap: 8px;
     max-width: 560px;
     width: 100%;
     margin: 0 auto 10px;

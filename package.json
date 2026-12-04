@@ -1,7 +1,7 @@
 {
   "name": "tg-wrapped",
   "private": true,
-  "version": "0.1.0",
+  "version": "0.2.0",
   "type": "module",
   "description": "Итоги переписки в Telegram в стиле Wrapped. Всё считается в браузере, переписка никуда не уходит.",
   "license": "MIT",

@@ -1,22 +1,31 @@
 <script lang="ts">
+  import type { Snippet } from 'svelte';
+  import { textFor, type Locale } from '../lib/i18n';
+
   let {
+    locale,
+    languageSwitch,
     onFile,
     onDemo,
     error = null,
     busy = null,
   }: {
+    locale: Locale;
+    languageSwitch: Snippet;
     onFile: (f: File) => void;
     onDemo: (which: 'personal' | 'group') => void;
     error?: string | null;
     busy?: string | null;
   } = $props();
 
+  const t = $derived(textFor(locale));
   let over = $state(false);
   let input: HTMLInputElement;
 
   function take(files: FileList | null | undefined) {
     const f = files?.[0];
-    if (f) onFile(f);
+    if (f && !busy) onFile(f);
+    if (input) input.value = '';
   }
 
   function drop(e: DragEvent) {
@@ -39,17 +48,20 @@
 
 <main class:over>
   <header>
-    <span class="mark">итоги чата</span>
-    <a href="https://github.com/Forecastych/tg_wrapped" target="_blank" rel="noreferrer">Исходный код</a>
+    <span class="mark">{t('итоги чата', 'chat wrapped')}</span>
+    <div class="header-links">
+      {@render languageSwitch()}
+      <a href="https://github.com/Forecastych/tg_wrapped" target="_blank" rel="noreferrer">{t('Исходный код', 'Source code')}</a>
+    </div>
   </header>
 
   <section class="hero">
     <div class="lead">
-      <h1>Ваш чат<br />за год</h1>
-      <p class="sub">
-        Кто пишет больше, кто первым начинает разговор, кто кого смешит и сколько часов ушло на голосовые. Для личных
-        чатов и групп в Telegram.
-      </p>
+      <h1 class:english={locale === 'en'}>{t('Ваш чат', 'Your chat')}<br />{t('за год', 'Wrapped')}</h1>
+      <p class="sub">{t(
+        'Кто пишет больше, кто первым начинает разговор, кто кого смешит и сколько часов ушло на голосовые. Для личных чатов и групп в Telegram.',
+        'Who texts first? Who makes everyone laugh? How many hours went into voice notes? Find out with a recap of your Telegram chat or group.',
+      )}</p>
 
       <div class="composer" class:busy={!!busy}>
         <button class="attach" onclick={() => input.click()} disabled={!!busy}>
@@ -57,10 +69,10 @@
             <span class="spinner" aria-hidden="true"></span>
             {busy}
           {:else}
-            Выбрать result.json
+            {t('Выбрать result.json', 'Choose result.json')}
           {/if}
         </button>
-        <span class="hint">или перетащите файл в окно</span>
+        <span class="hint">{t('или перетащите файл в окно', 'or drop a file here')}</span>
         <input bind:this={input} type="file" accept=".json,application/json" hidden onchange={(e) => take(e.currentTarget.files)} />
       </div>
 
@@ -69,47 +81,46 @@
       {/if}
 
       <div class="demo">
-        <span>Нет файла под рукой?</span>
-        <button onclick={() => onDemo('personal')} disabled={!!busy}>Пример: личный чат</button>
-        <button onclick={() => onDemo('group')} disabled={!!busy}>Пример: группа</button>
+        <span>{t('Нет файла под рукой?', 'No export handy?')}</span>
+        <button onclick={() => onDemo('personal')} disabled={!!busy}>{t('Пример: личный чат', 'Try a personal chat')}</button>
+        <button onclick={() => onDemo('group')} disabled={!!busy}>{t('Пример: группа', 'Try a group chat')}</button>
       </div>
     </div>
 
     <div class="preview" aria-hidden="true">
-      <div class="bubble in">10 604 сообщения за год</div>
-      <div class="bubble in">первой обычно пишет Лиза</div>
-      <div class="bubble out">а я отвечаю за две минуты</div>
-      <div class="bubble in">больше всего вы болтали 14 марта</div>
-      <div class="bubble out">и 45 дней подряд без перерыва</div>
+      <div class="bubble in">{t('10 604 сообщения за год', '10,604 messages this year')}</div>
+      <div class="bubble in">{t('первой обычно пишет Лиза', 'Lisa usually texts first')}</div>
+      <div class="bubble out">{t('а я отвечаю за две минуты', 'and I reply in two minutes')}</div>
+      <div class="bubble in">{t('больше всего вы болтали 14 марта', 'you chatted most on March 14')}</div>
+      <div class="bubble out">{t('и 45 дней подряд без перерыва', 'and kept it up for 45 days straight')}</div>
       <div class="bubble in big">😂 × 954</div>
     </div>
   </section>
 
   <section class="how">
-    <h2>Как достать файл</h2>
+    <h2>{t('Как достать файл', 'How to export your chat')}</h2>
     <ol>
-      <li>Откройте нужный чат в <b>Telegram Desktop</b> на компьютере. В телефоне экспорта нет.</li>
-      <li>Нажмите <b>⋮</b> справа вверху и выберите <b>Экспорт истории чата</b>.</li>
-      <li>Снимите все галочки с фото, видео и файлов: они не нужны, а экспорт без них в разы быстрее.</li>
-      <li>Внизу выберите формат <b>Машиночитаемый JSON</b> и нажмите «Экспортировать».</li>
-      <li>В папке экспорта лежит <b>result.json</b>. Его и загрузите сюда.</li>
+      <li>{t('Откройте нужный чат в', 'Open the chat in')} <b>Telegram Desktop</b>{t(' на компьютере. В телефоне экспорта нет.', ' on your computer. The mobile app has no export option.')}</li>
+      <li>{t('Нажмите', 'Click')} <b>⋮</b> {t('справа вверху и выберите', 'in the top-right corner and choose')} <b>{t('Экспорт истории чата', 'Export chat history')}</b>.</li>
+      <li>{t('Снимите все галочки с фото, видео и файлов: они не нужны, а экспорт без них в разы быстрее.', 'Uncheck photos, videos, and other files to speed up the export.')}</li>
+      <li>{t('Внизу выберите формат', 'Choose')} <b>{t('Машиночитаемый JSON', 'Machine-readable JSON')}</b> {t('и нажмите «Экспортировать».', 'as the format and click Export.')}</li>
+      <li>{t('Выберите файл', 'Choose')} <b>result.json</b> {t('из папки экспорта.', 'from the export folder.')}</li>
     </ol>
-    <p class="also">
-      Подойдёт и полный экспорт аккаунта: «Настройки → Продвинутые настройки → Экспорт данных из Telegram», тоже в JSON.
-      Тогда мы покажем список чатов, а вы выберете нужный.
-    </p>
+    <p class="also">{t(
+      'Подойдёт и полный экспорт аккаунта: «Настройки → Продвинутые настройки → Экспорт данных из Telegram», тоже в JSON. Тогда мы покажем список чатов, а вы выберете нужный.',
+      'A full account export works too. Go to Settings → Advanced → Export Telegram data and choose JSON. You can pick a chat from the list after opening the file.',
+    )}</p>
   </section>
 
   <section class="privacy">
-    <h2>Переписка остаётся у вас</h2>
-    <p>
-      Файл не отправляется никуда: всё считается прямо в этой вкладке, сервера у сайта нет. Проверить просто: откройте
-      страницу, отключите интернет и загрузите файл. Всё посчитается. Код открыт, его можно прочитать или запустить у
-      себя.
-    </p>
+    <h2>{t('Переписка остаётся у вас', 'Your chat stays on your device')}</h2>
+    <p>{t(
+      'Файл не отправляется никуда: всё считается прямо в этой вкладке. Код открыт, его можно прочитать или запустить у себя.',
+      'Your export is processed right here in your browser. You can read the source code or run the app yourself.',
+    )}</p>
   </section>
 
-  <footer>Неофициальный проект, не связан с Telegram.</footer>
+  <footer>{t('Неофициальный проект, не связан с Telegram.', 'An unofficial project with no affiliation to Telegram.')}</footer>
 </main>
 
 <style>
@@ -128,8 +139,16 @@
   header {
     display: flex;
     justify-content: space-between;
-    align-items: baseline;
+    align-items: center;
+    gap: 12px;
     font-size: 15px;
+  }
+
+  .header-links {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    white-space: nowrap;
   }
 
   .mark {
@@ -158,6 +177,10 @@
     letter-spacing: -0.02em;
     margin: 0 0 36px;
     color: var(--milk);
+  }
+
+  h1.english {
+    font-size: clamp(42px, 9.5vw, 110px);
   }
 
   .sub {

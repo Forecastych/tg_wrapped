@@ -141,15 +141,17 @@ export interface PersonStats {
   signatureWord: string | null;
 }
 
+export type NominationKind = 'flood' | 'voice' | 'night' | 'sticker' | 'writer' | 'funny' | 'starter' | 'star';
+
 export interface Nomination {
-  key: string;
-  title: string;
+  key: NominationKind;
   person: number; // индекс в people (= PersonStats.idx)
-  value: string;
+  value: number;
 }
 
 export interface Stats {
   chatName: string;
+  chatType: string;
   isGroup: boolean;
   period: Period;
   years: number[];

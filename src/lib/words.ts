@@ -11,6 +11,10 @@ const STOP = `
 ага угу неа да-да ой ах эх ох мм ммм хм хмм ааа эээ
 раз два три один одна одно одну одного одной день дня дней год года году время
 the and you that for are with this was have not but what all can your just like get will about out there they one
+from into then than them their these those our ours its who why when where how were been being has had does did done
+would could should might must also only even still very really much more most some any other another because before after
+gonna wanna gotta yeah yep nope okay cool don't doesn't didn't can't won't isn't aren't wasn't weren't couldn't wouldn't
+i'm you're we're they're it's that's there's i've we've you'll i'll he'd she's let's what's here's
 `;
 
 export const STOPWORDS = new Set(
@@ -34,6 +38,7 @@ const LAUGH_EMOJI = /[\u{1F602}\u{1F923}\u{1F639}\u{1F606}\u{1F605}]/u;
 
 export function isLaughToken(tok: string): boolean {
   if (LAUGH_WORDS.has(tok)) return true;
+  if (/^(ha){2,}h?$|^(ah){2,}a?$|^(he){2,}h?$/.test(tok)) return true;
   if (/^[ахпз]+$/.test(tok) && tok.length >= 4) {
     // «ахах», «хахаха», «ахпхахп»: хотя бы три стыка «ах/ха»
     const pairs = tok.match(/(?=(ах|ха))/g)?.length ?? 0;
@@ -59,8 +64,8 @@ export function isMeaningful(tok: string): boolean {
 }
 
 const LOVE_RE = /^(люблю|любимый|любимая|любимка|обожаю|целую|скучаю|love)$/;
-const THANKS_RE = /^(спасибо|спасибки|спс|пасиб|пасибо|благодарю|thanks|thx)$/;
-const SORRY_RE = /^(прости|простите|извини|извините|сорри|сори|сорян|sorry)$/;
+const THANKS_RE = /^(спасибо|спасибки|спс|пасиб|пасибо|благодарю|thanks|thx|thankyou)$/;
+const SORRY_RE = /^(прости|простите|извини|извините|сорри|сори|сорян|sorry|apologies)$/;
 
 export function countTender(tokens: string[]): { love: number; thanks: number; sorry: number } {
   let love = 0,

@@ -8,7 +8,6 @@ export const REPLY_CAP = 12 * 3600_000;
 /** Смех в течение этого времени после чужого сообщения засчитываем автору того сообщения. */
 export const LAUGH_WINDOW = 10 * 60_000;
 
-const MONTHS = ['янв', 'фев', 'мар', 'апр', 'май', 'июн', 'июл', 'авг', 'сен', 'окт', 'ноя', 'дек'];
 
 function top<K>(m: Map<K, number>, n: number): [K, number][] {
   return [...m.entries()].sort((a, b) => b[1] - a[1]).slice(0, n);
@@ -259,7 +258,7 @@ export function computeStats(chat: PreparedChat, period: Period): Stats {
   const timelineArr =
     period === 'all'
       ? chat.years.map((y) => ({ label: String(y), count: timeline.get(y) ?? 0 }))
-      : MONTHS.map((label, i) => ({ label, count: timeline.get(i) ?? 0 }));
+      : Array.from({ length: 12 }, (_, i) => ({ label: String(i + 1), count: timeline.get(i) ?? 0 }));
 
   const calls = chat.calls.filter((c) => inPeriod(c.year, period));
   const people = per
@@ -271,6 +270,7 @@ export function computeStats(chat: PreparedChat, period: Period): Stats {
 
   const stats: Stats = {
     chatName: chat.name,
+    chatType: chat.type,
     isGroup: chat.isGroup,
     period,
     years: chat.years,
@@ -311,18 +311,6 @@ export function computeStats(chat: PreparedChat, period: Period): Stats {
   return stats;
 }
 
-function fmtCount(n: number, one: string, few: string, many: string) {
-  return `${n.toLocaleString('ru-RU')} ${plural(n, one, few, many)}`;
-}
-
-export function plural(n: number, one: string, few: string, many: string) {
-  const a = Math.abs(n) % 100,
-    b = a % 10;
-  if (a > 10 && a < 20) return many;
-  if (b > 1 && b < 5) return few;
-  if (b === 1) return one;
-  return many;
-}
 
 /** Номинации для групп: у каждого поля свой победитель, если есть кого награждать. */
 export function nominate(s: Stats): Nomination[] {
@@ -330,24 +318,22 @@ export function nominate(s: Stats): Nomination[] {
   const out: Nomination[] = [];
   const active = s.people.filter((p) => p.messages >= Math.max(20, s.totals.messages * 0.02));
   const pick = (
-    key: string,
-    title: string,
+    key: Nomination['key'],
     pool: PersonStats[],
     score: (p: PersonStats) => number,
-    value: (p: PersonStats) => string,
   ) => {
     let best: PersonStats | null = null;
     for (const p of pool) if (score(p) > 0 && (!best || score(p) > score(best))) best = p;
-    if (best) out.push({ key, title, person: best.idx, value: value(best) });
+    if (best) out.push({ key, person: best.idx, value: score(best) });
   };
 
-  pick('flood', 'Главный флудер', s.people, (p) => p.messages, (p) => fmtCount(p.messages, 'сообщение', 'сообщения', 'сообщений'));
-  pick('voice', 'Король голосовых', s.people, (p) => p.voiceSeconds, (p) => fmtCount(Math.round(p.voiceSeconds / 60), 'минута', 'минуты', 'минут') + ' голосом');
-  pick('night', 'Ночной житель', active, (p) => p.night / p.messages, (p) => `${Math.round((p.night / p.messages) * 100)}% сообщений с полуночи до шести`);
-  pick('sticker', 'Стикерный маньяк', s.people, (p) => p.stickers, (p) => fmtCount(p.stickers, 'стикер', 'стикера', 'стикеров'));
-  pick('writer', 'Писатель', active, (p) => p.avgWords, (p) => `${p.avgWords.toFixed(1).replace('.', ',')} слова в среднем на сообщение`);
-  pick('funny', 'Главный юморист', s.people, (p) => p.laughsCaused, (p) => `чат смеялся ${fmtCount(p.laughsCaused, 'раз', 'раза', 'раз')}`);
-  pick('starter', 'Заводила', s.people, (p) => p.starts, (p) => `первое сообщение в ${fmtCount(p.starts, 'разговоре', 'разговорах', 'разговорах')}`);
-  pick('star', 'Звезда реакций', s.people, (p) => p.reactionsReceived, (p) => fmtCount(p.reactionsReceived, 'реакция', 'реакции', 'реакций'));
+  pick('flood', s.people, (p) => p.messages);
+  pick('voice', s.people, (p) => p.voiceSeconds);
+  pick('night', active, (p) => p.night / p.messages);
+  pick('sticker', s.people, (p) => p.stickers);
+  pick('writer', active, (p) => p.avgWords);
+  pick('funny', s.people, (p) => p.laughsCaused);
+  pick('starter', s.people, (p) => p.starts);
+  pick('star', s.people, (p) => p.reactionsReceived);
   return out;
 }

@@ -1,27 +1,32 @@
 import type { Call, ChatInfo, Msg, MsgKind, Person, PreparedChat, RawChat, RawFullExport, RawMessage, RawTextPart } from './types';
 
-export class ExportError extends Error {}
+import type { MessageKey } from './i18n';
+
+export class ExportError extends Error {
+  constructor(public readonly key: MessageKey) {
+    super(key);
+  }
+}
 
 const GROUP_TYPES = new Set(['private_group', 'private_supergroup', 'public_supergroup']);
 const CHANNEL_TYPES = new Set(['private_channel', 'public_channel']);
 
 /** Достаёт список чатов из любого экспорта: одного чата или «всех данных» аккаунта. */
 export function extractChats(data: unknown): { chats: RawChat[]; selfId: string | null } {
-  if (!data || typeof data !== 'object') throw new ExportError('Это не похоже на экспорт Telegram: внутри не JSON-объект.');
+  if (!data || typeof data !== 'object') throw new ExportError('notAnObject');
   const obj = data as RawChat & RawFullExport;
   if (Array.isArray(obj.messages)) return { chats: [obj], selfId: null };
   if (obj.chats && Array.isArray(obj.chats.list)) {
     const uid = obj.personal_information?.user_id;
     const chats = obj.chats.list.filter((c) => Array.isArray(c?.messages) && c.messages.length > 0);
-    if (!chats.length) throw new ExportError('В экспорте нет ни одного чата с сообщениями.');
+    if (!chats.length) throw new ExportError('noChats');
     return { chats, selfId: uid ? `user${uid}` : null };
   }
-  throw new ExportError('Не нашли в файле сообщений. Нужен result.json из экспорта Telegram Desktop в формате JSON.');
+  throw new ExportError('missingMessages');
 }
 
 export function chatTitle(c: RawChat): string {
-  if (c.type === 'saved_messages') return 'Избранное';
-  return c.name?.trim() || 'Без названия';
+  return c.name?.trim() ?? '';
 }
 
 export function listChats(chats: RawChat[]): ChatInfo[] {
@@ -86,13 +91,14 @@ export function prepareChat(c: RawChat): PreparedChat {
   const byId = new Map<string, number>();
   const personIdx = (id: string | undefined, name: string | null | undefined): number => {
     const key = id || `name:${name ?? ''}`;
+    const displayName = name?.trim() ?? '';
     let i = byId.get(key);
     if (i === undefined) {
       i = people.length;
       byId.set(key, i);
-      people.push({ id: key, name: name?.trim() || 'Удалённый аккаунт' });
-    } else if (name && people[i].name === 'Удалённый аккаунт') {
-      people[i].name = name.trim();
+      people.push({ id: key, name: displayName });
+    } else if (displayName && !people[i].name) {
+      people[i].name = displayName;
     }
     return i;
   };
